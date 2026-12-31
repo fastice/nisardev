@@ -1236,8 +1236,9 @@ class cvPoints:
             # Compute thresholds for each point
             threshX, threshY = self.computeThresh(absError=absError,
                                                   percentError=percentError)
-            result['threshvx'].append(threshX)
-            result['threshvy'].append(threshY)
+            # Keep only the points in the speed range, as for the other results
+            result['threshvx'].append(threshX[iPts])
+            result['threshvy'].append(threshY[iPts])
         for key in result:
             result[key] = np.array(result[key])
         return result
