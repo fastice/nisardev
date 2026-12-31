@@ -381,8 +381,11 @@ class cvPoints:
         ''' decorator to interpolate cv values from vel map '''
         @functools.wraps(func)
         def cvV(*args, units='m', date=None, **kwargs):
+            if not args[0]._checkUnits(units):
+                return
+            # Points are always in m here, whatever units the caller uses
             x, y = func(*args)
-            result = args[1].interp(x, y, units=units, date=date, **kwargs)
+            result = args[1].interp(x, y, units='m', date=date, **kwargs)
             return result
         return cvV
 
@@ -759,7 +762,7 @@ class cvPoints:
         # find zero points
         iZero = self.zeroCVs()
         if units == 'km':
-            return self._tokm(self.x[iZero], self.y[iZero])
+            return self._toKM(self.x[iZero], self.y[iZero])
         return self.x[iZero], self.y[iZero]
 
     def xyAll(self, units='m'):
@@ -839,10 +842,13 @@ class cvPoints:
             x, y = func(*args, units=units, nSig=nSig)
             #
             if vel is not None:
-                result = vel.interp(x, y, date=date)
-                iGood = np.isfinite(result[:, 0])
-                # iGood = result[-1]
-                x, y = x[iGood], y[iGood]
+                result = vel.interp(x, y, units=units, date=date,
+                                    returnXR=True)
+                iGood = np.isfinite(result.isel(band=0))
+                # Series without a date: keep points valid in any layer
+                if 'time' in iGood.dims:
+                    iGood = iGood.any(dim='time')
+                x, y = x[iGood.values], y[iGood.values]
 
             for keyw, value in zip(['marker', 'linestyle'], ['.', 'None']):
                 if keyw not in kwargs:
